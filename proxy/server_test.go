@@ -127,8 +127,7 @@ func setupTestServer(tb testing.TB, cacheSize int, responder func(q string) stri
 				if err != nil {
 					tb.Fatalf("Cannot parse test response: %v", err)
 				}
-				m := new(dns.Msg)
-				dnsutil.SetReply(m, q)
+				m := dnsutil.SetReply(q.Copy())
 				m.Answer = []dns.RR{resp}
 				_ = m.Pack()
 				_, _ = m.WriteTo(w)
@@ -377,8 +376,7 @@ func TestEDE(t *testing.T) {
 		Net:      "tcp",
 		Listener: flst,
 		Handler: fakeServer(func(ctx context.Context, w dns.ResponseWriter, q *dns.Msg) {
-			m := new(dns.Msg)
-			dnsutil.SetReply(m, q)
+			m := dnsutil.SetReply(q.Copy())
 			m.Rcode = dns.RcodeServerFailure
 			// Add EDE option
 			ede := &dns.EDE{
@@ -552,8 +550,7 @@ func TestConcurrencyRace(t *testing.T) {
 	u2 := newFakeListener("u2.test:853")
 
 	h := fakeServer(func(ctx context.Context, w dns.ResponseWriter, q *dns.Msg) {
-		m := new(dns.Msg)
-		dnsutil.SetReply(m, q)
+		m := dnsutil.SetReply(q.Copy())
 		ans, _ := dns.New(q.Question[0].Header().Name + " 3600 IN A 1.2.3.4")
 		m.Answer = append(m.Answer, ans)
 		_ = m.Pack()
@@ -700,8 +697,7 @@ func TestNegativeCaching(t *testing.T) {
 			upstreamCalls++
 			mu.Unlock()
 
-			m := new(dns.Msg)
-			dnsutil.SetReply(m, q)
+			m := dnsutil.SetReply(q.Copy())
 			m.Rcode = dns.RcodeNameError
 			soa, _ := dns.New("nonexistent.test. 300 IN SOA ns1.test. hostmaster.test. 1 7200 3600 1209600 300")
 			m.Ns = append(m.Ns, soa)
@@ -784,8 +780,7 @@ func TestSingleflightDeduplication(t *testing.T) {
 			mu.Unlock()
 			time.Sleep(50 * time.Millisecond) // artificial latency to ensure concurrency overlap
 
-			m := new(dns.Msg)
-			dnsutil.SetReply(m, q)
+			m := dnsutil.SetReply(q.Copy())
 			ans, _ := dns.New(q.Question[0].Header().Name + " 3600 IN A 1.2.3.4")
 			m.Answer = append(m.Answer, ans)
 			_ = m.Pack()
@@ -866,8 +861,7 @@ func TestPrivacyPaddingAndECS(t *testing.T) {
 			receivedQuery = CloneMsg(q)
 			mu.Unlock()
 
-			m := new(dns.Msg)
-			dnsutil.SetReply(m, q)
+			m := dnsutil.SetReply(q.Copy())
 			ans, _ := dns.New("privacy.test. 3600 IN A 1.2.3.4")
 			m.Answer = append(m.Answer, ans)
 			_ = m.Pack()

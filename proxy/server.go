@@ -357,9 +357,7 @@ func (s *Server) ServeDNS(ctx context.Context, w dns.ResponseWriter, q *dns.Msg)
 
 // errorReply builds a response to q with the given rcode, tailored to q.
 func errorReply(q *dns.Msg, rcode uint16) *dns.Msg {
-	m := new(dns.Msg)
-	dnsutil.SetReply(m, q)
-	m.Rcode, m.RecursionAvailable = rcode, true
+	m := headerReply(q, rcode)
 	tailorResponse(m, q)
 	return m
 }
@@ -387,7 +385,7 @@ func tailorResponse(m, q *dns.Msg) {
 		return
 	}
 	// A response carries OPT only when the query did (RFC 6891).
-	m.UDPSize, m.Security, m.CompactAnswers, m.Delegation, m.Z = 0, false, false, false, 0
+	m.UDPSize, m.Security, m.CompactAnswers, m.Delegation, m.Flags = 0, false, false, false, 0
 	m.Pseudo = slices.DeleteFunc(m.Pseudo, func(rr dns.RR) bool {
 		_, ok := rr.(dns.EDNS0)
 		return ok

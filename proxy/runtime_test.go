@@ -39,8 +39,7 @@ func checkRunExit(t *testing.T, err error) {
 
 func cacheRuntimeAnswer(s *Server, name string, count int) *dns.Msg {
 	q := dns.NewMsg(name, dns.TypeA)
-	m := new(dns.Msg)
-	dnsutil.SetReply(m, q)
+	m := dnsutil.SetReply(q.Copy())
 	for i := 0; i < count; i++ {
 		rr, _ := dns.New(name + " 300 IN A 192.0.2.1")
 		m.Answer = append(m.Answer, rr)
@@ -112,8 +111,7 @@ func (u *pipeUpstream) serve(peer net.Conn) {
 // answerWith replies to every query with the given records and rcode.
 func answerWith(rcode uint16, records ...string) func(q *dns.Msg) *dns.Msg {
 	return func(q *dns.Msg) *dns.Msg {
-		m := new(dns.Msg)
-		dnsutil.SetReply(m, q)
+		m := dnsutil.SetReply(q.Copy())
 		m.Rcode = rcode
 		for _, text := range records {
 			rr, _ := dns.New(text)
@@ -582,8 +580,7 @@ func TestResponseFlagsBelongToClient(t *testing.T) {
 		s := runtimeServer("127.0.0.1:0")
 		q := dns.NewMsg("flags.test.", dns.TypeA)
 		q.RecursionDesired, q.CheckingDisabled, q.AuthenticatedData = false, true, ad
-		m := new(dns.Msg)
-		dnsutil.SetReply(m, q)
+		m := dnsutil.SetReply(q.Copy())
 		m.RecursionDesired, m.CheckingDisabled, m.AuthenticatedData = true, false, true
 		rr, _ := dns.New("flags.test. 300 IN A 192.0.2.1")
 		m.Answer = []dns.RR{rr}
@@ -638,8 +635,7 @@ func TestCanceledSingleflightCallerDoesNotCancelOtherWaiters(t *testing.T) {
 			}
 			started <- struct{}{}
 			<-release
-			m := new(dns.Msg)
-			dnsutil.SetReply(m, q)
+			m := dnsutil.SetReply(q.Copy())
 			rr, _ := dns.New("shared.test. 300 IN A 192.0.2.1")
 			m.Answer = []dns.RR{rr}
 			if err := m.Pack(); err != nil {

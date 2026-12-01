@@ -46,8 +46,7 @@ func BenchmarkCloneMsg(b *testing.B) {
 	for _, count := range []int{1, 32} {
 		b.Run(fmt.Sprintf("answers=%d", count), func(b *testing.B) {
 			q := dns.NewMsg("example.org.", dns.TypeA)
-			m := new(dns.Msg)
-			dnsutil.SetReply(m, q)
+			m := dnsutil.SetReply(q.Copy())
 			for i := 0; i < count; i++ {
 				rr, err := dns.New(fmt.Sprintf("example.org. 300 IN A 192.0.2.%d", i+1))
 				if err != nil {
