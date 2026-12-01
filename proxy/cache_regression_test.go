@@ -14,8 +14,7 @@ import (
 
 func cacheTestAnswer(t *testing.T, q *dns.Msg, records ...string) *dns.Msg {
 	t.Helper()
-	r := new(dns.Msg)
-	dnsutil.SetReply(r, q)
+	r := dnsutil.SetReply(q.Copy())
 	for _, text := range records {
 		rr, err := dns.New(text)
 		if err != nil {
